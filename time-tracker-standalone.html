@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Tracker Harian - N3 Prep</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const DailyTimeTracker = () => {
+            const [selectedDate, setSelectedDate] = useState(new Date());
+            const [editingCategory, setEditingCategory] = useState(null);
+            const [tempValue, setTempValue] = useState('');
+            const [dailyData, setDailyData] = useState({});
+            const [notes, setNotes] = useState('');
+
+            const N3_EXAM_DATE = new Date('2025-12-07');
+
+            const getDateKey = (date) => {
+                return date.toISOString().split('T')[0];
+            };
+
+            const isWeekend = (date) => {
+                const day = date.getDay();
+                return day === 0 || day === 6;
+            };
+
+            const weekdayCategories = [
+                { name: 'Tidur', target: 6, color: 'bg-indigo-500', icon: '😴' },
+                { name: 'Bisnis Utama', target: 5, color: 'bg-blue-500', icon: '💼' },
+                { name: 'N3 Deep Learning', target: 5, color: 'bg-green-500', icon: '⭐', highlight: true },
+                { name: 'Freelance', target: 2.5, color: 'bg-purple-500', icon: '💻' },
+                { name: 'Olahraga & Sosial', target: 2.5, color: 'bg-orange-500', icon: '🏃' },
+                { name: 'Buffer', target: 2, color: 'bg-gray-500', icon: '⏰' }
+            ];
+
+            const weekendCategories = [
+                { name: 'Tidur', target: 7, color: 'bg-indigo-500', icon: '😴' },
+                { name: 'N3 Deep Learning', target: 9, color: 'bg-green-500', icon: '⭐⭐', highlight: true },
+                { name: 'Bisnis Utama', target: 3, color: 'bg-blue-500', icon: '💼' },
+                { name: 'Olahraga & Sosial', target: 3, color: 'bg-orange-500', icon: '🏃' },
+                { name: 'Buffer/Me Time', target: 2, color: 'bg-gray-500', icon: '⏰' }
+            ];
+
+            const currentCategories = isWeekend(selectedDate) ? weekendCategories : weekdayCategories;
+
+            useEffect(() => {
+                const stored = localStorage.getItem('timeTrackerData');
+                if (stored) {
+                    setDailyData(JSON.parse(stored));
+                }
+            }, []);
+
+            useEffect(() => {
+                const dateKey = getDateKey(selectedDate);
+                const dayData = dailyData[dateKey];
+                setNotes(dayData?.notes || '');
+            }, [selectedDate, dailyData]);
+
+            const getCurrentDayData = () => {
+                const dateKey = getDateKey(selectedDate);
+                return dailyData[dateKey] || {};
+            };
+
+            const updateActual = (categoryName, value) => {
+                const dateKey = getDateKey(selectedDate);
+                const newData = {
+                    ...dailyData,
+                    [dateKey]: {
+                        ...dailyData[dateKey],
+                        [categoryName]: parseFloat(value) || 0
+                    }
+                };
+                setDailyData(newData);
+                localStorage.setItem('timeTrackerData', JSON.stringify(newData));
+            };
+
+            const updateNotes = (value) => {
+                const dateKey = getDateKey(selectedDate);
+                const newData = {
+                    ...dailyData,
+                    [dateKey]: {
+                        ...dailyData[dateKey],
+                        notes: value
+                    }
+                };
+                setDailyData(newData);
+                setNotes(value);
+                localStorage.setItem('timeTrackerData', JSON.stringify(newData));
+            };
+
+            const startEdit = (categoryName, currentValue) => {
+                setEditingCategory(categoryName);
+                setTempValue(currentValue?.toString() || '');
+            };
+
+            const saveEdit = (categoryName) => {
+                updateActual(categoryName, tempValue);
+                setEditingCategory(null);
+                setTempValue('');
+            };
+
+            const cancelEdit = () => {
+                setEditingCategory(null);
+                setTempValue('');
+            };
+
+            const changeDate = (days) => {
+                const newDate = new Date(selectedDate);
+                newDate.setDate(newDate.getDate() + days);
+                setSelectedDate(newDate);
+            };
+
+            const goToToday = () => {
+                setSelectedDate(new Date());
+            };
+
+            const getDaysUntilN3 = () => {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const examDate = new Date(N3_EXAM_DATE);
+                examDate.setHours(0, 0, 0, 0);
+                const diffTime = examDate - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                return diffDays;
+            };
+
+            const getProgressColor = (actual, target) => {
+                const percentage = (actual / target) * 100;
+                if (percentage >= 100) return 'bg-green-500';
+                if (percentage >= 70) return 'bg-yellow-500';
+                return 'bg-red-500';
+            };
+
+            const formatDate = (date) => {
+                const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+                return `${days[date.getDay()]}, ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+            };
+
+            const currentDayData = getCurrentDayData();
+            const totalActual = currentCategories.reduce((sum, cat) => sum + (currentDayData[cat.name] || 0), 0);
+            const totalTarget = currentCategories.reduce((sum, cat) => sum + cat.target, 0);
+            const daysUntilN3 = getDaysUntilN3();
+            const isToday = getDateKey(selectedDate) === getDateKey(new Date());
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4 md:p-8">
+                    <div className="max-w-4xl mx-auto">
+                        {/* Header */}
+                        <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 mb-6 border border-white/20">
+                            <div className="flex items-center justify-between mb-4">
+                                <h1 className="text-3xl font-bold text-white flex items-center gap-2">
+                                    🎯 Time Tracker Harian
+                                </h1>
+                                <div className="text-right">
+                                    <div className="text-sm text-white/70">Countdown N3 Exam</div>
+                                    <div className="text-2xl font-bold text-yellow-300">{daysUntilN3} hari</div>
+                                </div>
+                            </div>
+
+                            {/* Date Navigation */}
+                            <div className="flex items-center justify-between bg-white/5 rounded-xl p-4">
+                                <button
+                                    onClick={() => changeDate(-1)}
+                                    className="p-2 hover:bg-white/10 rounded-lg transition"
+                                >
+                                    ◀
+                                </button>
+                                <div className="text-center">
+                                    <div className="text-white font-semibold text-lg">{formatDate(selectedDate)}</div>
+                                    <div className="text-sm text-white/60">
+                                        {isWeekend(selectedDate) ? '🌟 Weekend Mode' : '💼 Weekday Mode'}
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => changeDate(1)}
+                                    className="p-2 hover:bg-white/10 rounded-lg transition"
+                                >
+                                    ▶
+                                </button>
+                            </div>
+
+                            {!isToday && (
+                                <button
+                                    onClick={goToToday}
+                                    className="w-full mt-3 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg transition"
+                                >
+                                    📅 Kembali ke Hari Ini
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Summary */}
+                        <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 mb-6 border border-white/20">
+                            <div className="flex justify-between items-center mb-2">
+                                <h2 className="text-xl font-semibold text-white">Total Hari Ini</h2>
+                                <div className="text-2xl font-bold text-white">
+                                    {totalActual.toFixed(1)} / {totalTarget} jam
+                                </div>
+                            </div>
+                            <div className="w-full bg-white/20 rounded-full h-4 overflow-hidden">
+                                <div
+                                    className={`h-full ${getProgressColor(totalActual, totalTarget)} transition-all duration-500`}
+                                    style={{ width: `${Math.min((totalActual / totalTarget) * 100, 100)}%` }}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Categories */}
+                        <div className="space-y-4 mb-6">
+                            {currentCategories.map((category) => {
+                                const actual = currentDayData[category.name] || 0;
+                                const percentage = (actual / category.target) * 100;
+                                const isEditing = editingCategory === category.name;
+
+                                return (
+                                    <div
+                                        key={category.name}
+                                        className={`bg-white/10 backdrop-blur-lg rounded-xl p-5 border ${
+                                            category.highlight ? 'border-yellow-400/50 shadow-lg shadow-yellow-500/20' : 'border-white/20'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between mb-3">
+                                            <div className="flex items-center gap-3">
+                                                <span className="text-2xl">{category.icon}</span>
+                                                <div>
+                                                    <h3 className="text-white font-semibold">{category.name}</h3>
+                                                    <div className="text-white/60 text-sm">Target: {category.target} jam</div>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-3">
+                                                {isEditing ? (
+                                                    <>
+                                                        <input
+                                                            type="number"
+                                                            step="0.5"
+                                                            value={tempValue}
+                                                            onChange={(e) => setTempValue(e.target.value)}
+                                                            className="w-20 px-3 py-2 bg-white/20 text-white rounded-lg border border-white/30 focus:outline-none focus:border-white/50"
+                                                            placeholder="0"
+                                                            autoFocus
+                                                        />
+                                                        <button
+                                                            onClick={() => saveEdit(category.name)}
+                                                            className="px-3 py-2 bg-green-500 hover:bg-green-600 rounded-lg transition text-white"
+                                                        >
+                                                            ✓
+                                                        </button>
+                                                        <button
+                                                            onClick={cancelEdit}
+                                                            className="px-3 py-2 bg-red-500 hover:bg-red-600 rounded-lg transition text-white"
+                                                        >
+                                                            ✗
+                                                        </button>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <div className="text-white font-bold text-xl">{actual} jam</div>
+                                                        <button
+                                                            onClick={() => startEdit(category.name, actual)}
+                                                            className="px-3 py-2 hover:bg-white/10 rounded-lg transition text-white"
+                                                        >
+                                                            ✏️
+                                                        </button>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <div className="w-full bg-white/20 rounded-full h-3 overflow-hidden">
+                                            <div
+                                                className={`h-full ${getProgressColor(actual, category.target)} transition-all duration-500`}
+                                                style={{ width: `${Math.min(percentage, 100)}%` }}
+                                            />
+                                        </div>
+                                        <div className="text-right text-white/60 text-sm mt-1">
+                                            {percentage.toFixed(0)}% tercapai
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/* Notes */}
+                        <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                            <h2 className="text-xl font-semibold text-white mb-3">📝 Catatan Harian</h2>
+                            <textarea
+                                value={notes}
+                                onChange={(e) => updateNotes(e.target.value)}
+                                placeholder="Tulis refleksi hari ini... Apa yang berjalan baik? Apa yang perlu diperbaiki?"
+                                className="w-full h-32 px-4 py-3 bg-white/5 text-white rounded-lg border border-white/20 focus:outline-none focus:border-white/40 placeholder-white/40 resize-none"
+                            />
+                        </div>
+
+                        {/* Tips */}
+                        <div className="mt-6 bg-blue-500/20 backdrop-blur-lg rounded-xl p-4 border border-blue-400/30">
+                            <div className="text-blue-200 text-sm space-y-1">
+                                <div className="font-semibold mb-2">💡 Tips Penggunaan:</div>
+                                <div>• Update jam di akhir hari atau real-time</div>
+                                <div>• Gunakan catatan untuk refleksi harian</div>
+                                <div>• Review mingguan untuk lihat pola konsistensi</div>
+                                <div>• Fokus Freelance: Fastwork & Upwork saja sampai N3</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<DailyTimeTracker />, document.getElementById('root'));
+    </script>
+</body>
+</html>
